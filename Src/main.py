@@ -1,7 +1,7 @@
 
 
 
-from src.ui import run_menu
+from .ui import run_menu
 
 
 def main():

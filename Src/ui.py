@@ -1,7 +1,59 @@
 
 
 
- expenses = []
+from .database import ExpenseDatabase
+from .expense import Expense
+from .storage import load_from_file, save_to_file
+from .export import export_to_csv
+
+
+def get_expense():
+    date = input("Date (YYYY-MM-DD): ")
+    category = input("Category: ")
+    amount_text = input("Amount: ")
+    description = input("Description: ")
+
+    try:
+        amount = float(amount_text)
+    except ValueError:
+        raise ValueError("Amount must be a number.")
+
+    return Expense(date, category, amount, description)
+
+
+def add_expense(expenses, expense):
+    expenses.append(expense)
+
+
+def print_expenses(expenses):
+    if not expenses:
+        print("No expenses.")
+        return
+
+    for expense in expenses:
+        print(
+            f"{expense.date} | {expense.category} | "
+            f"${expense.amount:.2f} | {expense.description}"
+        )
+
+
+def filter_expenses(expenses, start_date="", end_date="", category=""):
+    results = expenses
+    if start_date:
+        results = [expense for expense in results if expense.date >= start_date]
+    if end_date:
+        results = [expense for expense in results if expense.date <= end_date]
+    if category:
+        results = [
+            expense
+            for expense in results
+            if expense.category.lower() == category.lower()
+        ]
+    return results
+
+
+def run_menu():
+    expenses = []
 
     database = ExpenseDatabase()
 

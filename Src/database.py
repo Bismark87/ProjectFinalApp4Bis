@@ -5,7 +5,7 @@ import yaml
 import mysql.connector
 
 from pathlib import Path
-from src.expense import Expense
+from .expense import Expense
 
 
 def get_connection():

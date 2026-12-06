@@ -1,29 +1,18 @@
 
 
 
-import csv
+class Expense:
+    def __init__(self, date, category, amount, description, expense_id=None):
+        self.date = date
+        self.category = category
+        self.amount = amount
+        self.description = description
+        self.expense_id = expense_id
 
-
-def export_to_csv(expenses, filename):
-
-    with open(filename, "w", newline="") as file:
-
-        writer = csv.writer(file)
-
-        writer.writerow([
-            "Date",
-            "Category",
-            "Amount",
-            "Description"
-        ])
-
-        for expense in expenses:
-
-            writer.writerow([
-                expense.date,
-                expense.category,
-                expense.amount,
-                expense.description
-            ])
-
-    print("CSV file created successfully.")
+    def to_dictionary(self):
+        return {
+            "date": self.date,
+            "category": self.category,
+            "amount": self.amount,
+            "description": self.description,
+        }

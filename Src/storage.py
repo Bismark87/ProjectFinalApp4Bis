@@ -3,7 +3,7 @@
 
 import json
 
-from src.expense import Expense
+from .expense import Expense
 
 
 def save_to_file(expenses, filename):
