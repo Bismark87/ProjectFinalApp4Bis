@@ -2,9 +2,19 @@
 
 
 import mysql.connector
+import yaml
+import os
 
 
 def connect_to_database(config):
+
+    folder = os.path.dirname(os.path.dirname(__file__))
+
+    file = open(folder + "/config/database.yaml", "r")
+
+    config = yaml.safe_load(file)
+
+    file.close()
 
     connection = mysql.connector.connect(
         host=config["host"],
