@@ -2,30 +2,40 @@
 
 #!/bin/bash
 
-set -e
+echo "EXPENSE TRACKER DATABASE SETUP"
 
-if [ "$1" = "install" ]; then
+echo "1. Create database"
+echo "2. Delete database"
+echo "3. Exit"
 
-    pipenv install
+read -p "Choose an option: " choice
 
-elif [ "$1" = "run" ]; then
+if [ "$choice" = "1" ]; then
 
-    pipenv run python -m src.main
+    mysql -u root -p < sql/create_database.sql
 
-elif [ "$1" = "create-db" ]; then
+    echo "Database created."
 
-    bash database/create_database.sh
+elif [ "$choice" = "2" ]; then
 
-elif [ "$1" = "drop-db" ]; then
+    echo "WARNING: This will delete all expense data."
 
-    bash database/drop_database.sh
+    read -p "Are you sure? (yes/no): " answer
+
+    if [ "$answer" = "yes" ]; then
+
+        mysql -u root -p < sql/drop_database.sql
+
+        echo "Database deleted."
+
+    else
+
+        echo "Database was not deleted."
+
+    fi
 
 else
 
-    echo "Available commands:"
-    echo "./build.sh install"
-    echo "./build.sh run"
-    echo "./build.sh create-db"
-    echo "./build.sh drop-db"
+    echo "Goodbye."
 
 fi
