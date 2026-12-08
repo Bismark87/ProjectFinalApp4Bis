@@ -10,7 +10,5 @@ name = "pypi"
 mysql-connector-python = "*"
 pyyaml = "*"
 
-[dev-packages]
-
 [requires]
 python_version = "3.11"
