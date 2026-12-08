@@ -1,195 +1,104 @@
 
 
 
-from .database import ExpenseDatabase
-from .expense import Expense
-from .storage import load_from_file, save_to_file
-from .export import export_to_csv
+from expense_tracker.expense import Expense
+
+from expense_tracker import expense_service
 
 
-def get_expense():
-    date = input("Date (YYYY-MM-DD): ")
-    category = input("Category: ")
-    amount_text = input("Amount: ")
-    description = input("Description: ")
+def add_new_expense(storage_type, storage, connection):
 
-    try:
-        amount = float(amount_text)
-    except ValueError:
-        raise ValueError("Amount must be a number.")
+    print("\nADD NEW EXPENSE")
 
-    return Expense(date, category, amount, description)
+    amount = input("Enter amount: ")
 
+    description = input("Enter description: ")
 
-def add_expense(expenses, expense):
-    expenses.append(expense)
+    date = input("Enter date (YYYY-MM-DD): ")
 
+    category = input("Enter category: ")
 
-def print_expenses(expenses):
-    if not expenses:
-        print("No expenses.")
-        return
+    expense = Expense(
+        amount,
+        description,
+        date,
+        category
+    )
 
-    for expense in expenses:
-        print(
-            f"{expense.date} | {expense.category} | "
-            f"${expense.amount:.2f} | {expense.description}"
-        )
+    expense_service.add_expense(
+        storage_type,
+        storage,
+        connection,
+        expense
+    )
 
 
-def filter_expenses(expenses, start_date="", end_date="", category=""):
-    results = expenses
-    if start_date:
-        results = [expense for expense in results if expense.date >= start_date]
-    if end_date:
-        results = [expense for expense in results if expense.date <= end_date]
-    if category:
-        results = [
-            expense
-            for expense in results
-            if expense.category.lower() == category.lower()
-        ]
-    return results
+def show_options():
+
+    print("\n======================")
+    print("    EXPENSE TRACKER")
+    print("======================")
+
+    print("1. Add Expense")
+    print("2. View Expenses")
+    print("3. Delete Expense")
+    print("4. View Total")
+    print("5. View Categories")
+    print("6. Exit")
 
 
-def run_menu():
-    expenses = []
-
-    database = ExpenseDatabase()
+def run_menu(storage_type, storage, connection):
 
     while True:
 
-        print("\n===== EXPENSE TRACKER =====")
+        show_options()
 
-        print("1. Add Expense")
-        print("2. View Expenses")
-        print("3. Filter Expenses")
-        print("4. Save Expenses")
-        print("5. Open Expenses")
-        print("6. Export to CSV")
-        print("7. Exit")
+        answer = input("\nChoose an option: ")
 
-        choice = input("Choose an option: ")
+        if answer == "1":
 
-        if choice == "1":
-
-            expense = get_expense()
-
-            add_expense(expenses, expense)
-
-            print("Expense added.")
-
-        elif choice == "2":
-
-            print_expenses(expenses)
-
-        elif choice == "3":
-
-            start_date = input("Start date or Enter to skip: ")
-
-            end_date = input("End date or Enter to skip: ")
-
-            category = input("Category or Enter to skip: ")
-
-            results = filter_expenses(
-                expenses,
-                start_date,
-                end_date,
-                category
+            add_new_expense(
+                storage_type,
+                storage,
+                connection
             )
 
-            print_expenses(results)
+        elif answer == "2":
 
-        elif choice == "4":
+            expense_service.show_expenses(
+                storage_type,
+                storage,
+                connection
+            )
 
-            print("\n1. Save to JSON file")
-            print("2. Save to MySQL database")
-            print("3. Save to both")
+        elif answer == "3":
 
-            save_choice = input("Choose storage option: ")
+            number = int(input("Enter expense ID/number: "))
 
-            try:
+            expense_service.delete_expense(
+                storage_type,
+                storage,
+                connection,
+                number
+            )
 
-                if save_choice == "1":
+        elif answer == "4":
 
-                    filename = input("Enter filename: ")
+            expense_service.get_total(
+                storage_type,
+                storage,
+                connection
+            )
 
-                    if not filename:
-                        filename = "expenses.json"
+        elif answer == "5":
 
-                    save_to_file(expenses, filename)
+            expense_service.show_categories(
+                storage_type,
+                storage,
+                connection
+            )
 
-                elif save_choice == "2":
-
-                    database.save_expenses(expenses)
-
-                    print("Saved to database.")
-
-                elif save_choice == "3":
-
-                    filename = input("Enter filename: ")
-
-                    if not filename:
-                        filename = "expenses.json"
-
-                    save_to_file(expenses, filename)
-
-                    database.save_expenses(expenses)
-
-                    print("Saved to both locations.")
-
-                else:
-
-                    print("Invalid choice.")
-
-            except Exception as error:
-
-                print("Error saving expenses:", error)
-
-        elif choice == "5":
-
-            print("\n1. Open JSON file")
-            print("2. Load from database")
-
-            open_choice = input("Choose option: ")
-
-            try:
-
-                if open_choice == "1":
-
-                    filename = input("Enter filename: ")
-
-                    if not filename:
-                        filename = "expenses.json"
-
-                    expenses = load_from_file(filename)
-
-                    print("Expenses loaded from file.")
-
-                elif open_choice == "2":
-
-                    expenses = database.load_expenses()
-
-                    print("Expenses loaded from database.")
-
-                else:
-
-                    print("Invalid choice.")
-
-            except Exception as error:
-
-                print("Error opening expenses:", error)
-
-        elif choice == "6":
-
-            filename = input("Enter CSV filename: ")
-
-            if not filename:
-                filename = "expenses.csv"
-
-            export_to_csv(expenses, filename)
-
-        elif choice == "7":
+        elif answer == "6":
 
             print("Goodbye!")
 
@@ -197,4 +106,4 @@ def run_menu():
 
         else:
 
-            print("Invalid choice. Try again.")
+            print("Please enter a number from 1 to 6.")
