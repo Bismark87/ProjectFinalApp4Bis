@@ -1,148 +1,157 @@
 
 
 
-import yaml
 import mysql.connector
 
-from pathlib import Path
-from .expense import Expense
 
-
-def get_connection():
-
-    config_path = (
-        Path(__file__).parent.parent
-        / "config"
-        / "database.yaml"
-    )
-
-    with open(config_path, "r") as file:
-        settings = yaml.safe_load(file)
+def connect_to_database(config):
 
     connection = mysql.connector.connect(
-        host=settings["host"],
-        port=settings["port"],
-        user=settings["user"],
-        password=settings["password"],
-        database=settings["database"]
+        host=config["host"],
+        port=config["port"],
+        user=config["user"],
+        password=config["password"],
+        database=config["name"]
     )
 
     return connection
 
 
-class ExpenseDatabase:
+def add_expense(connection, expense):
 
-    def save_expenses(self, expenses):
+    cursor = connection.cursor()
 
-        connection = get_connection()
-        cursor = connection.cursor()
+    cursor.execute(
+        "SELECT category_id FROM categories WHERE name = %s",
+        (expense.category,)
+    )
 
-        try:
+    result = cursor.fetchone()
 
-            for expense in expenses:
+    if result is None:
 
-                cursor.execute(
-                    """
-                    INSERT INTO categories (name)
-                    VALUES (%s)
-                    ON DUPLICATE KEY UPDATE
-                    category_id = LAST_INSERT_ID(category_id)
-                    """,
-                    (expense.category,)
-                )
+        cursor.execute(
+            "INSERT INTO categories (name) VALUES (%s)",
+            (expense.category,)
+        )
 
-                category_id = cursor.lastrowid
+        category_id = cursor.lastrowid
 
-                if expense.expense_id is None:
+    else:
 
-                    cursor.execute(
-                        """
-                        INSERT INTO expenses
-                        (expense_date, amount, description, category_id)
-                        VALUES (%s, %s, %s, %s)
-                        """,
-                        (
-                            expense.date,
-                            expense.amount,
-                            expense.description,
-                            category_id
-                        )
-                    )
+        category_id = result[0]
 
-                    expense.expense_id = cursor.lastrowid
+    sql = """
+    INSERT INTO expenses
+    (amount, description, expense_date, category_id)
+    VALUES (%s, %s, %s, %s)
+    """
 
-                else:
+    values = (
+        expense.amount,
+        expense.description,
+        expense.date,
+        category_id
+    )
 
-                    cursor.execute(
-                        """
-                        UPDATE expenses
-                        SET expense_date = %s,
-                            amount = %s,
-                            description = %s,
-                            category_id = %s
-                        WHERE expense_id = %s
-                        """,
-                        (
-                            expense.date,
-                            expense.amount,
-                            expense.description,
-                            category_id,
-                            expense.expense_id
-                        )
-                    )
+    cursor.execute(sql, values)
 
-            connection.commit()
+    connection.commit()
 
-        except Exception:
-            connection.rollback()
-            raise
+    cursor.close()
 
-        finally:
-            cursor.close()
-            connection.close()
+    print("Expense saved successfully!")
 
-    def load_expenses(self):
 
-        connection = get_connection()
-        cursor = connection.cursor()
+def show_expenses(connection):
 
-        try:
+    cursor = connection.cursor()
 
-            cursor.execute(
-                """
-                SELECT expenses.expense_id,
-                       expenses.expense_date,
-                       categories.name,
-                       expenses.amount,
-                       expenses.description
+    sql = """
+    SELECT expenses.expense_id,
+           expenses.amount,
+           expenses.description,
+           expenses.expense_date,
+           categories.name
 
-                FROM expenses
+    FROM expenses
 
-                JOIN categories
-                ON expenses.category_id = categories.category_id
+    JOIN categories
+    ON expenses.category_id = categories.category_id
+    """
 
-                ORDER BY expenses.expense_date
-                """
-            )
+    cursor.execute(sql)
 
-            rows = cursor.fetchall()
+    results = cursor.fetchall()
 
-            expenses = []
+    if len(results) == 0:
 
-            for row in rows:
+        print("No expenses found.")
 
-                expense = Expense(
-                    str(row[1]),
-                    row[2],
-                    row[3],
-                    row[4],
-                    row[0]
-                )
+    else:
 
-                expenses.append(expense)
+        for expense in results:
 
-            return expenses
+            print("--------------------")
+            print("ID:", expense[0])
+            print("Amount:", expense[1])
+            print("Description:", expense[2])
+            print("Date:", expense[3])
+            print("Category:", expense[4])
 
-        finally:
-            cursor.close()
-            connection.close()
+    cursor.close()
+
+
+def delete_expense(connection, expense_id):
+
+    cursor = connection.cursor()
+
+    sql = "DELETE FROM expenses WHERE expense_id = %s"
+
+    cursor.execute(sql, (expense_id,))
+
+    connection.commit()
+
+    if cursor.rowcount > 0:
+
+        print("Expense deleted.")
+
+    else:
+
+        print("Expense not found.")
+
+    cursor.close()
+
+
+def get_total(connection):
+
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT SUM(amount) FROM expenses")
+
+    result = cursor.fetchone()
+
+    if result[0] is None:
+
+        print("Total: $0")
+
+    else:
+
+        print("Total: $", result[0])
+
+    cursor.close()
+
+
+def show_categories(connection):
+
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT name FROM categories")
+
+    results = cursor.fetchall()
+
+    for category in results:
+
+        print(category[0])
+
+    cursor.close()
