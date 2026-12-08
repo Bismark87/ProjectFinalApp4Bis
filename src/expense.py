@@ -1,18 +1,59 @@
 
 
 
-class Expense:
-    def __init__(self, date, category, amount, description, expense_id=None):
-        self.date = date
-        self.category = category
-        self.amount = amount
-        self.description = description
-        self.expense_id = expense_id
+from ProjectFinalApp4Bis import database
 
-    def to_dictionary(self):
-        return {
-            "date": self.date,
-            "category": self.category,
-            "amount": self.amount,
-            "description": self.description,
-        }
+
+def add_expense(storage_type, storage, connection, expense):
+
+    if storage_type == "file":
+
+        storage.add_expense(expense)
+
+    else:
+
+        database.add_expense(connection, expense)
+
+
+def show_expenses(storage_type, storage, connection):
+
+    if storage_type == "file":
+
+        storage.show_expenses()
+
+    else:
+
+        database.show_expenses(connection)
+
+
+def delete_expense(storage_type, storage, connection, number):
+
+    if storage_type == "file":
+
+        storage.delete_expense(number)
+
+    else:
+
+        database.delete_expense(connection, number)
+
+
+def get_total(storage_type, storage, connection):
+
+    if storage_type == "file":
+
+        storage.get_total()
+
+    else:
+
+        database.get_total(connection)
+
+
+def show_categories(storage_type, storage, connection):
+
+    if storage_type == "file":
+
+        storage.show_categories()
+
+    else:
+
+        database.show_categories(connection)
